@@ -49,8 +49,23 @@ vim.lsp.config("clangd", {
   },
 })
 
+local leetcode_dir = vim.fn.expand "~/.local/share/nvim/leetcode"
+
 vim.lsp.config("rust_analyzer", {
   root_markers = { "Cargo.toml" },
+  root_dir = function(bufnr, on_dir)
+    if vim.startswith(vim.api.nvim_buf_get_name(bufnr), leetcode_dir) then
+      on_dir(leetcode_dir)
+    else
+      on_dir(vim.fs.root(bufnr, "Cargo.toml"))
+    end
+  end,
+  before_init = function(params, config)
+    -- leetcode.nvim files have no Cargo.toml: treat each .rs file as a standalone crate
+    if config.root_dir == leetcode_dir then
+      params.initializationOptions = { linkedProjects = vim.fn.glob(leetcode_dir .. "/*.rs", false, true) }
+    end
+  end,
   settings = {
     ["rust-analyzer"] = {
       cargo = {
